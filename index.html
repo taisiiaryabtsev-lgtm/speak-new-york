@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0f0f0f">
+<title>Точнее — Speak New York</title>
+<style>
+  :root{
+    --black:#0f0f0f; --white:#ffffff; --bg:#efefef; --line:#d9d9d9;
+    --blue:#0039A6; --red:#EE352E; --green:#00933C; --yellow:#FCCC0A;
+    --orange:#FF6319; --grey:#A7A9AC; --ink:#1a1a1a; --dim:#6b6b6b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"Helvetica Neue", Helvetica, Arial, sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  }
+  body.noTabs{padding-bottom:24px;}
+  body.noTabs #tabs{display:none;}
+
+  /* ---- Станционная вывеска ---- */
+  #topbar{
+    position:sticky; top:0; z-index:50; background:var(--black); color:var(--white);
+    padding:calc(10px + env(safe-area-inset-top)) 16px 0 16px;
+  }
+  .signRow{display:flex; align-items:center; gap:10px; min-height:44px;}
+  #signTitle{
+    font-size:24px; font-weight:800; letter-spacing:.5px;
+    text-transform:uppercase; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .roundel{
+    width:34px; height:34px; border-radius:50%; flex:none;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:16px; color:var(--white);
+  }
+  .roundel.small{width:26px; height:26px; font-size:13px;}
+  .roundel.big{width:56px; height:56px; font-size:26px;}
+  .roundel.dark{color:var(--black);}
+  #btnProfile{background:var(--grey); color:var(--black); border:none; cursor:pointer;}
+  .signUnder{
+    display:flex; justify-content:space-between; align-items:center;
+    border-top:2px solid var(--white); margin-top:8px; padding:5px 0 9px 0;
+    font-size:11px; letter-spacing:2px; color:#cfcfcf; text-transform:uppercase;
+  }
+
+  /* ---- Основа ---- */
+  #app{max-width:560px; margin:0 auto; padding:16px;}
+  .card{
+    background:var(--white); border:1px solid var(--line); border-radius:12px;
+    padding:16px; margin-bottom:12px;
+  }
+  .cardBtn{width:100%; text-align:left; cursor:pointer; display:flex; align-items:center; gap:14px;
+    font-family:inherit; font-size:inherit;}
+  .cardBtn:active{background:#f6f6f6;}
+  .cardTitle{font-size:17px; font-weight:700; margin:0 0 2px 0;}
+  .cardSub{font-size:14px; color:var(--dim); margin:0;}
+  .grow{flex:1; min-width:0;}
+  .chev{color:var(--grey); font-size:20px; flex:none;}
+  h2.blk{font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim);
+    margin:20px 4px 8px 4px; font-weight:700;}
+  .muted{color:var(--dim); font-size:13px;}
+  .center{text-align:center;}
+
+  /* ---- Кнопки и поля ---- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--black); color:var(--white); border:2px solid var(--black);
+    border-radius:10px; padding:13px 18px; font-size:16px; font-weight:700;
+    font-family:inherit; cursor:pointer; width:100%; margin-top:10px;
+  }
+  .btn.sec{background:var(--white); color:var(--black);}
+  .btn.mini{width:auto; padding:8px 14px; font-size:14px; margin-top:0;}
+  .btn.good{background:var(--green); border-color:var(--green);}
+  .btn.bad{background:var(--white); color:var(--red); border-color:var(--red);}
+  .btn:disabled{opacity:.45; cursor:default;}
+  .btnRow{display:flex; gap:10px;}
+  .btnRow .btn{flex:1;}
+  input, select, textarea{
+    width:100%; font-family:inherit; font-size:16px; color:var(--ink);
+    border:1.5px solid #bdbdbd; border-radius:10px; padding:12px; background:var(--white);
+    margin-top:8px;
+  }
+  textarea{min-height:76px; resize:vertical;}
+  label.f{display:block; font-size:13px; font-weight:700; color:var(--dim); margin-top:14px;
+    letter-spacing:.5px; text-transform:uppercase;}
+  :focus-visible{outline:3px solid var(--yellow); outline-offset:2px;}
+
+  /* ---- Диалог ---- */
+  .ctx{font-size:14px; color:var(--dim); font-style:italic; margin:0 4px 12px 4px;}
+  .dots{display:flex; gap:8px; margin:0 4px 14px 4px;}
+  .dot{width:14px; height:14px; border-radius:50%; background:#cfcfcf;}
+  .dot.done{background:var(--blue);}
+  .dot.cur{background:var(--white); border:3px solid var(--blue); width:16px; height:16px; margin:-1px;}
+  .partner{
+    background:var(--black); color:var(--white); border-radius:14px 14px 14px 4px;
+    padding:14px 16px; font-size:17px; line-height:1.45; display:flex; gap:10px; align-items:flex-start;
+  }
+  .spk{
+    background:var(--white); color:var(--black); border:none; border-radius:50%;
+    width:34px; height:34px; flex:none; font-size:16px; cursor:pointer;
+  }
+  .spk.onYellow{background:var(--black); color:var(--yellow);}
+  .task{margin-top:16px;}
+  .task .ru{font-size:19px; font-weight:700; line-height:1.4; margin-top:6px;}
+  .ansRow{display:flex; gap:10px; align-items:flex-start; margin-top:8px;}
+  .mic{
+    flex:none; width:56px; height:56px; border-radius:50%; border:2px solid var(--black);
+    background:var(--white); font-size:22px; cursor:pointer; margin-top:8px;
+  }
+  .mic.rec{background:var(--red); border-color:var(--red); color:var(--white); animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(238,53,46,.5);}70%{box-shadow:0 0 0 14px rgba(238,53,46,0);}100%{box-shadow:0 0 0 0 rgba(238,53,46,0);}}
+
+  /* ---- Обратная связь ---- */
+  .fbHead{display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px;}
+  .tPhrase{
+    background:var(--yellow); color:var(--black); border-radius:12px; padding:14px 16px; margin-top:12px;
+  }
+  .tPhrase .lbl{font-size:11px; letter-spacing:2px; font-weight:800; text-transform:uppercase;}
+  .tPhrase .en{font-size:19px; font-weight:800; line-height:1.35; margin-top:4px;
+    display:flex; gap:10px; align-items:flex-start;}
+  .tPhrase .ruSmall{font-size:13px; margin-top:6px; color:#3d3d00;}
+  .youSaid{font-size:14px; color:var(--dim); margin-top:10px;}
+
+  /* ---- Чат замираний ---- */
+  .chat{display:flex; flex-direction:column; gap:10px;}
+  .bub{max-width:86%; padding:12px 14px; border-radius:14px; font-size:16px; line-height:1.45;
+    white-space:pre-wrap; word-wrap:break-word;}
+  .bub.u{align-self:flex-end; background:var(--black); color:var(--white); border-bottom-right-radius:4px;}
+  .bub.a{align-self:flex-start; background:var(--white); border:1px solid var(--line); border-bottom-left-radius:4px;}
+  .inRow{display:flex; gap:10px; align-items:flex-end; margin-top:14px;}
+  .inRow textarea{margin-top:0; min-height:56px;}
+
+  /* ---- Нижняя навигация ---- */
+  #tabs{
+    position:fixed; bottom:0; left:0; right:0; z-index:50;
+    background:var(--black); display:flex; justify-content:space-around;
+    padding:10px 6px calc(10px + env(safe-area-inset-bottom)) 6px;
+  }
+  .tab{background:none; border:none; color:#bdbdbd; font-family:inherit; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px; font-size:10px;
+    letter-spacing:.5px; padding:2px 8px;}
+  .tab .roundel{opacity:.55;}
+  .tab.on{color:var(--white);}
+  .tab.on .roundel{opacity:1; box-shadow:0 0 0 2px var(--white);}
+
+  /* ---- Прочее ---- */
+  #toast{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(96px + env(safe-area-inset-bottom)); z-index:99;
+    background:var(--black); color:var(--white); padding:10px 18px; border-radius:99px;
+    font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; max-width:88%;
+    text-align:center;
+  }
+  #toast.show{opacity:1;}
+  .spin{display:inline-block; width:18px; height:18px; border-radius:50%;
+    border:3px solid rgba(255,255,255,.35); border-top-color:var(--white); animation:rot .8s linear infinite;}
+  .spin.dark{border-color:rgba(0,0,0,.2); border-top-color:var(--black);}
+  @keyframes rot{to{transform:rotate(360deg);}}
+  .authTabs{display:flex; gap:0; border:2px solid var(--black); border-radius:10px; overflow:hidden; margin-bottom:6px;}
+  .authTabs button{flex:1; padding:12px; border:none; background:var(--white); font-family:inherit;
+    font-size:15px; font-weight:700; cursor:pointer;}
+  .authTabs button.on{background:var(--black); color:var(--white);}
+  .lvl{display:inline-flex; align-items:center; justify-content:center; width:34px; height:24px;
+    border-radius:6px; color:var(--white); font-size:12px; font-weight:800; flex:none;}
+  a{color:var(--blue);}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important; transition:none!important;}}
+</style>
+</head>
+<body class="noTabs">
+
+<header id="topbar">
+  <div class="signRow">
+    <span id="signTitle">ТОЧНЕЕ</span>
+    <button id="btnProfile" class="roundel" style="display:none" aria-label="Профиль">Я</button>
+    <span class="roundel" id="signDot" style="background:var(--yellow); color:var(--black)">Т</span>
+  </div>
+  <div class="signUnder"><span>Speak New York</span><span id="signHint"></span></div>
+</header>
+
+<main id="app"><div class="card center"><span class="spin dark"></span></div></main>
+
+<nav id="tabs" aria-label="Разделы"></nav>
+
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+
+var CONFIG = {
+  SUPABASE_URL: "https://vftpkskkacccwryfvpxt.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_pXYcP46DufducOe4RHdayg_xQ5-KXbr",
+  FUNCTION: "hyper-handler"
+};
+
+/* ---------- состояние ---------- */
+var sb = null;
+var S = {
+  user:null, profile:null, dialogues:[], due:[], total:0,
+  view:"home", dlg:null, step:0, added:0,
+  fz:[], fzBusy:false,
+  rq:[], ri:0, revealed:false,
+  lastAudioBlob:null, currentExercise:null, currentExerciseLines:[], exerciseStep:0
+};
+var COLORS = {blue:"#0039A6", red:"#EE352E", green:"#00933C", yellow:"#FCCC0A", orange:"#FF6319", grey:"#A7A9AC"};
+var LVL = {A2:"#00933C", B1:"#0039A6", B2:"#FF6319"};
+var INTERVALS = [1,3,7,16,35,90];
+
+var mediaRecorder = null;
+var audioChunks = [];
+
+/* ---------- мелкие помощники ---------- */
+function qs(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+var toastTimer = null;
+function toast(msg){
+  var t = qs("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function plural(n, one, few, many){
+  var m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function localISO(plusDays){
+  var d = new Date(); d.setDate(d.getDate() + (plusDays || 0));
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
+function norm(s){
+  return String(s || "").toLowerCase()
+    .replace(/[\u2019\u2018]/g, "'")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function localCheck(student, ref){
+  var a = norm(student).split(" ").filter(Boolean);
+  var r = norm(ref).split(" ").filter(Boolean);
+  if (!r.length) return {ok:false};
+  var set = {};
+  for (var i = 0; i < a.length; i++) set[a[i]] = true;
+  var hit = 0;
+  for (var j = 0; j < r.length; j++) if (set[r[j]]) hit++;
+  return {ok: hit / r.length >= 0.7};
+}
+
+/* ---------- озвучка ---------- */
+var voices = [];
+function loadVoices(){ try{ voices = window.speechSynthesis.getVoices() || []; }catch(e){} }
+if ("speechSynthesis" in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+  document.addEventListener("touchstart", function unlock(){
+    try{ var u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis.speak(u); }catch(e){}
+    document.removeEventListener("touchstart", unlock);
+  }, {once:true});
+}
+function speak(text){
+  if (!("speechSynthesis" in window)) { toast("Озвучка недоступна в этом браузере"); return; }
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = 0.95;
+    var v = null, i;
+    for (i = 0; i < voices.length; i++){
+      if (/en[-_]US/i.test(voices[i].lang) && /Samantha|Google US|Ava|Allison/i.test(voices[i].name)) { v = voices[i]; break; }
+    }
+    if (!v) for (i = 0; i < voices.length; i++){ if (/en[-_]US/i.test(voices[i].lang)) { v = voices[i]; break; } }
+    if (!v) for (i = 0; i < voices.length; i++){ if (/^en/i.test(voices[i].lang)) { v = voices[i]; break; } }
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function bindSpeaks(root){
+  var btns = (root || document).querySelectorAll("[data-say]");
+  for (var i = 0; i < btns.length; i++){
+    (function(b){
+      b.onclick = function(){ speak(b.getAttribute("data-say")); };
+    })(btns[i]);
+  }
+}
+
+/* ---------- распознавание и ЗАПИСЬ речи ---------- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var rec = null, recBtn = null;
+
+function stopListen(){
+  if (rec){ try{ rec.stop(); }catch(e){} rec = null; }
+  if (mediaRecorder && mediaRecorder.state !== "inactive"){
+    try { mediaRecorder.stop(); } catch(e){}
+  }
+  if (recBtn){ recBtn.classList.remove("rec"); recBtn.textContent = "🎙"; recBtn = null; }
+}
+
+function toggleListen(btn, ta, lang){
+  if (rec && recBtn === btn){ stopListen(); return; }
+  stopListen();
+  S.lastAudioBlob = null;
+  audioChunks = [];
+
+  if (!SR){ toast("Распознавание речи недоступно — напечатайте ответ"); return; }
+  try{
+    rec = new SR();
+    rec.lang = lang; rec.interimResults = true; rec.continuous = false;
+    var finalText = "";
+    recBtn = btn; btn.classList.add("rec"); btn.textContent = "⏹";
+    
+    rec.onresult = function(e){
+      var interim = "";
+      for (var i = e.resultIndex; i < e.results.length; i++){
+        var tr = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += tr; else interim += tr;
+      }
+      ta.value = (finalText + " " + interim).replace(/\s+/g," ").trim();
+    };
+    rec.onerror = function(ev){
+      stopListen();
+      if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")){
+        toast("Разрешите микрофон. На iPhone включите Siri и Диктовку в настройках.");
+      }
+    };
+    rec.onend = function(){ 
+      if (recBtn === btn){ btn.classList.remove("rec"); btn.textContent = "🎙"; recBtn = null; } 
+      rec = null; 
+    };
+    rec.start();
+
+    // Запускаем физическую аудиозапись во временный Blob
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = function(e){
+        if (e.data.size > 0) audioChunks.push(e.data);
+      };
+      mediaRecorder.onstop = function(){
+        S.lastAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      };
+      mediaRecorder.start();
+    }).catch(function(err){
+      console.log("Audio recording stream failed:", err);
+    });
+
+  }catch(e){ stopListen(); toast("Микрофон не запустился — напечатайте ответ"); }
+}
+
+function micHtml(id){
+  if (!SR) return "";
+  return '<button class="mic" id="' + id + '" aria-label="Говорить">🎙</button>';
+}
+function bindMic(btnId, taId, lang){
+  var b = qs(btnId), ta = qs(taId);
+  if (b && ta) b.onclick = function(){ toggleListen(b, ta, lang); };
+}
+
+async function uploadAudio(studentId) {
+  if (!S.lastAudioBlob) return null;
+  const fileName = `${studentId}/${Date.now()}.webm`;
+  const { data, error } = await sb.storage
+    .from('student-audio')
+    .upload(fileName, S.lastAudioBlob, {
+      cacheControl: '3600',
+      upsert: false
+    });
+  if (error) {
+    console.error("Audio upload error:", error);
+    return null;
+  }
+  const { data: { publicUrl } } = sb.storage
+    .from('student-audio')
+    .getPublicUrl(fileName);
+  return publicUrl;
+}
+
+/* ---------- вызов серверной функции ---------- */
+function callFn(body){
+  return sb.auth.getSession().then(function(r){
+    var session = (r.data && r.data.session) ? r.data.session : null;
+    var headers = {
+      "Content-Type": "application/json",
+      "apikey": CONFIG.SUPABASE_ANON_KEY
+    };
+    if (session && session.access_token){
+      headers["Authorization"] = "Bearer " + session.access_token;
+    }
+    return fetch(CONFIG.SUPABASE_URL + "/functions/v1/" + CONFIG.FUNCTION, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify(body)
+    });
+  }).then(function(res){
+    return res.json().catch(function(){ return {error:"network"}; });
+  }).catch(function(){ return {error:"network"}; });
+}
+function tutor(mode, payload){
+  return callFn({
+    action: "tutor", mode: mode,
+    level: (S.profile && S.profile.level) || "B1",
+    payload: payload
+  });
+}
+
+/* ---------- данные ---------- */
+function loadProfile(){
+  return sb.from("profiles").select("*").eq("id", S.user.id).maybeSingle().then(function(r){
+    if (r.data){ S.profile = r.data; return; }
+    var meta = S.user.user_metadata || {};
+    var row = {id:S.user.id, name:meta.name || "", level:meta.level || "B1", role:"student"};
+    return sb.from("profiles").insert(row).then(function(){ S.profile = row; });
+  });
+}
+function loadDialogues(){
+  return sb.from("dialogues").select("*").eq("active", true).order("sort").then(function(r){
+    S.dialogues = r.data || [];
+  });
+}
+function loadDue(){
+  return sb.from("items").select("*").lte("next_due", localISO(0)).order("next_due").limit(50).then(function(r){
+    S.due = r.data || [];
+  });
+}
+function countItems(){
+  return sb.from("items").select("id", {count:"exact", head:true}).then(function(r){
+    S.total = r.count || 0;
+  });
+}
+function addCard(front, back, tag, source){
+  return sb.from("items").insert({
+    user_id:S.user.id, front_ru:front, back_en:back,
+    tag:tag || null, source:source || "dialogue", step:0, next_due:localISO(1)
+  }).then(function(r){ if (!r.error) S.total++; return r; });
+}
+function saveAttempt(dlgId, lineIdx, ru, student, feedback, audioUrl){
+  sb.from("attempts").insert({
+    user_id:S.user.id, dialogue_id:dlgId, line_index:lineIdx,
+    ru_text:ru, student_en:student, feedback:feedback, audio_url:audioUrl
+  }).then(function(r){ if (r.error) console.log(r.error); });
+}
+
+/* ---------- навигация ---------- */
+var SIGNS = {
+  home:    {t:"СЕГОДНЯ",    c:COLORS.yellow, dark:true,  l:"С"},
+  dialogs: {t:"ДИАЛОГИ",    c:COLORS.blue,   dark:false, l:"Д"},
+  dialog:  {t:"ДИАЛОГ",     c:COLORS.blue,   dark:false, l:"Д"},
+  freeze:  {t:"ЗАМИРАНИЕ",  c:COLORS.red,    dark:false, l:"З"},
+  review:  {t:"ПОВТОРЕНИЕ", c:COLORS.green,  dark:false, l:"П"},
+  profile: {t:"ПРОФИЛЬ",    c:COLORS.grey,   dark:true,  l:"Я"},
+  teacher_students: {t:"СТУДЕНТЫ", c:COLORS.yellow, dark:true, l:"С"},
+  teacher_exercises: {t:"УПРАЖНЕНИЯ", c:COLORS.blue, dark:false, l:"У"},
+  teacher_vocabulary: {t:"СЛОВАРЬ", c:COLORS.green, dark:false, l:"С"},
+  student_exercises: {t:"МОИ ЗАДАНИЯ", c:COLORS.blue, dark:false, l:"У"},
+  student_vocabulary: {t:"СЛОВАРЬ", c:COLORS.green, dark:false, l:"С"}
+};
+
+function setSign(key){
+  var s = SIGNS[key] || SIGNS.home;
+  qs("signTitle").textContent = s.t;
+  var d = qs("signDot");
+  d.style.background = s.c;
+  d.style.color = s.dark ? "#0f0f0f" : "#ffffff";
+  d.textContent = s.l;
+}
+
+function renderTabs() {
+  const role = (S.profile && S.profile.role) || 'student';
+  let html = '';
+  if (role === 'teacher') {
+    html = `
+      <button class="tab" data-v="teacher_students"><span class="roundel dark" style="background:var(--yellow)">С</span>Студенты</button>
+      <button class="tab" data-v="teacher_exercises"><span class="roundel" style="background:var(--blue)">У</span>Упражнения</button>
+      <button class="tab" data-v="teacher_vocabulary"><span class="roundel" style="background:var(--green)">С</span>Словарь</button>
+      <button class="tab" data-v="profile"><span class="roundel" style="background:var(--grey)">Я</span>Профиль</button>
+    `;
+  } else {
+    html = `
+      <button class="tab" data-v="home"><span class="roundel dark" style="background:var(--yellow)">С</span>Сегодня</button>
+      <button class="tab" data-v="dialogs"><span class="roundel" style="background:var(--blue)">Д</span>Диалоги</button>
+      <button class="tab" data-v="freeze"><span class="roundel" style="background:var(--red)">З</span>Замирание</button>
+      <button class="tab" data-v="review"><span class="roundel" style="background:var(--green)">П</span>Повторение</button>
+    `;
+  }
+  qs("tabs").innerHTML = html;
+  document.querySelectorAll(".tab").forEach(function(b){
+    b.onclick = function(){ nav(b.getAttribute("data-v")); };
+  });
+}
+
+function nav(view){
+  stopListen();
+  S.view = view;
+  setSign(view);
+  
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++){
+    tabs[i].classList.toggle("on", tabs[i].getAttribute("data-v") === view);
+  }
+  
+  if (view === "home") vHome();
+  else if (view === "dialogs") vDialogs();
+  else if (view === "dialog") vDialog();
+  else if (view === "freeze") vFreeze();
+  else if (view === "review") vReview();
+  else if (view === "profile") vProfile();
+  // Админские вкладки
+  else if (view === "teacher_students") vTeacherStudents();
+  else if (view === "teacher_exercises") vTeacherExercises();
+  else if (view === "teacher_vocabulary") vTeacherVocabulary();
+  // Студенческие доп. вкладки
+  else if (view === "student_vocabulary") vStudentVocabulary();
+  else if (view === "student_exercises") vStudentExercises();
+  
+  window.scrollTo(0,0);
+}
+
+/* ---------- экраны ---------- */
+function vHome(){
+  var name = (S.profile && S.profile.name) ? S.profile.name.split(" ")[0] : "";
+  var dateStr = new Date().toLocaleDateString("ru-RU", {weekday:"long", day:"numeric", month:"long"});
+  var due = S.due.length;
+  var html = "";
+  html += '<p class="muted" style="margin:2px 4px 14px 4px">' + esc(dateStr) + "</p>";
+  html += '<div class="card"><p class="cardTitle" style="font-size:20px">Привет' + (name ? ", " + esc(name) : "") + '!</p>' +
+          '<p class="cardSub">В копилке ' + S.total + " " + plural(S.total,"фраза","фразы","фраз") + ". Две минуты утром, разбор вечером — так и растёт свой английский.</p></div>";
+
+  html += '<button class="card cardBtn" id="goMyExercises">' +
+          '<span class="roundel big" style="background:var(--orange)">У</span>' +
+          '<span class="grow"><span class="cardTitle">Мои задания</span><br>' +
+          '<span class="cardSub">Упражнения, назначенные преподавателем</span></span>' +
+          '<span class="chev">›</span></button>';
+
+  html += '<button class="card cardBtn" id="goMyVocabulary">' +
+          '<span class="roundel big" style="background:var(--green)">С</span>' +
+          '<span class="grow"><span class="cardTitle">Мой словарь</span><br>' +
+          '<span class="cardSub">Ваши персональные фразы и фокус-слова</span></span>' +
+          '<span class="chev">›</span></button>';
+
+  html += '<button class="card cardBtn" id="goReview">' +
+          '<span class="roundel big" style="background:var(--green)">' + (due ? due : "✓") + "</span>" +
+          '<span class="grow"><span class="cardTitle">Повторение</span><br>' +
+          '<span class="cardSub">' + (due ? (due + " " + plural(due,"фраза ждёт","фразы ждут","фраз ждут") + " сегодня") : "На сегодня чисто. Загляните завтра.") + "</span></span>" +
+          '<span class="chev">›</span></button>';
+
+  html += '<button class="card cardBtn" id="goDialogs">' +
+          '<span class="roundel big" style="background:var(--blue)">Д</span>' +
+          '<span class="grow"><span class="cardTitle">Диалоги</span><br>' +
+          '<span class="cardSub">' + S.dialogues.length + " " + plural(S.dialogues.length,"сценка","сценки","сценок") + ": слушайте и отвечайте голосом</span></span>" +
+          '<span class="chev">›</span></button>';
+
+  html += '<button class="card cardBtn" id="goFreeze">' +
+          '<span class="roundel big" style="background:var(--red)">З</span>' +
+          '<span class="grow"><span class="cardTitle">Замирание</span><br>' +
+          '<span class="cardSub">Не смогли что-то сказать сегодня? Разберём и сохраним точную фразу</span></span>' +
+          '<span class="chev">›</span></button>';
+
+  qs("app").innerHTML = html;
+  qs("goReview").onclick = function(){ nav("review"); };
+  qs("goDialogs").onclick = function(){ nav("dialogs"); };
+  qs("goFreeze").onclick = function(){ nav("freeze"); };
+  qs("goMyExercises").onclick = function(){ nav("student_exercises"); };
+  qs("goMyVocabulary").onclick = function(){ nav("student_vocabulary"); };
+}
+
+function vDialogs(){
+  var html = "";
+  if (!S.dialogues.length){
+    html = '<div class="card"><p class="cardSub">Диалоги не загрузились. Проверьте, что SQL-скрипт выполнен в Supabase.</p></div>';
+  } else {
+    var topics = [], byTopic = {};
+    S.dialogues.forEach(function(d){
+      if (!byTopic[d.topic]){ byTopic[d.topic] = []; topics.push(d.topic); }
+      byTopic[d.topic].push(d);
+    });
+    topics.forEach(function(t){
+      html += '<h2 class="blk">' + esc(t) + "</h2>";
+      byTopic[t].forEach(function(d){
+        html += '<button class="card cardBtn dlgItem" data-id="' + d.id + '">' +
+                '<span class="lvl" style="background:' + (LVL[d.level] || COLORS.grey) + '">' + esc(d.level) + "</span>" +
+                '<span class="grow"><span class="cardTitle">' + esc(d.title) + "</span></span>" +
+                '<span class="chev">›</span></button>';
+      });
+    });
+  }
+  qs("app").innerHTML = html;
+  document.querySelectorAll(".dlgItem").forEach(function(b){
+    b.onclick = function(){
+      var id = parseInt(b.getAttribute("data-id"), 10);
+      S.dlg = null;
+      for (var i = 0; i < S.dialogues.length; i++) if (S.dialogues[i].id === id) S.dlg = S.dialogues[i];
+      if (!S.dlg) return;
+      S.step = 0; S.added = 0;
+      nav("dialog");
+    };
+  });
+}
+
+function vDialog(){
+  var d = S.dlg;
+  if (!d){ nav("dialogs"); return; }
+  var lines = d.lines || [];
+  var i = S.step;
+
+  if (i >= lines.length){ // финал
+    var html = '<div class="card center" style="padding:26px 16px">' +
+      '<span class="roundel big" style="background:var(--green); margin:0 auto">✓</span>' +
+      '<p class="cardTitle" style="font-size:20px; margin-top:12px">Сценка пройдена!</p>' +
+      '<p class="cardSub">' + (S.added ? ("В копилку ушло: " + S.added + " " + plural(S.added,"фраза","фразы","фраз") + ". Они вернутся завтра на повторение.") : "Ни одной ошибки — копилка сегодня отдыхает.") + "</p></div>" +
+      '<div class="tPhrase"><div class="lbl">Фирменное задание</div>' +
+      '<div style="font-size:15px; line-height:1.5; margin-top:6px">Запишите голосовое на 60 секунд: перескажите эту сценку своими словами, как будто рассказываете другу. Отправьте преподавателю в Telegram.</div></div>' +
+      '<div class="btnRow" style="margin-top:14px"><button class="btn sec" id="bBack">К диалогам</button>' +
+      '<button class="btn" id="bHome">На главную</button></div>';
+    qs("app").innerHTML = html;
+    qs("bBack").onclick = function(){ nav("dialogs"); };
+    qs("bHome").onclick = function(){ loadDue().then(function(){ nav("home"); }); };
+    return;
+  }
+
+  var L = lines[i];
+  var dots = "";
+  for (var k = 0; k < lines.length; k++){
+    dots += '<span class="dot' + (k < i ? " done" : (k === i ? " cur" : "")) + '"></span>';
+  }
+  var html2 =
+    '<p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bExit" style="text-decoration:none">‹ Диалоги</a></p>' +
+    '<p class="ctx">' + esc(d.context_ru) + "</p>" +
+    '<div class="dots">' + dots + "</div>" +
+    '<div class="partner"><button class="spk" data-say="' + esc(L.p) + '" aria-label="Озвучить">🔊</button><span>' + esc(L.p) + "</span></div>" +
+    '<div class="task"><label class="f">Скажите по-английски:</label>' +
+    '<div class="ru">' + esc(L.ru) + "</div>" +
+    '<div class="ansRow">' + micHtml("micA") +
+    '<textarea id="ans" placeholder="Скажите вслух или напечатайте..." autocapitalize="sentences"></textarea></div>' +
+    '<button class="btn" id="bCheck">Проверить</button></div>' +
+    '<div id="fb"></div>';
+  qs("app").innerHTML = html2;
+  bindSpeaks();
+  bindMic("micA", "ans", "en-US");
+  qs("bExit").onclick = function(e){ e.preventDefault(); nav("dialogs"); };
+
+  qs("bCheck").onclick = async function(){
+    var ansEl = qs("ans");
+    var text = (ansEl.value || "").trim();
+    if (!text){ toast("Сначала скажите или напечатайте ответ"); return; }
+    stopListen();
+    var btn = qs("bCheck");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+
+    let audioUrl = null;
+    try {
+      audioUrl = await uploadAudio(S.user.id);
+    } catch(err) {
+      console.log("Audio upload failed:", err);
+    }
+
+    tutor("dialogue_check", {partner_en:L.p, ru:L.ru, reference_en:L.en, student_en:text}).then(function(r){
+      var fbData;
+      if (r && r.ai){
+        fbData = r;
+      } else if (r && r.error && r.error !== "network"){
+        fbData = null;
+        toast("Проверка не сработала (" + r.error + "). Сверяем с образцом.");
+      }
+      if (!fbData){
+        if (r && r.error === "network"){ toast("Нет связи. Сверяем с образцом."); }
+        var lc = localCheck(text, L.en);
+        fbData = {
+          ai:false, ok:lc.ok, corrected_en:L.en,
+          comment_ru: lc.ok ? "Совпадает с образцом — отлично! Сверьте мелочи ниже и повторите вслух."
+                            : "Пока не совпало с образцом. Сравните и повторите вслух — это нормальная часть работы.",
+          cards: lc.ok ? [] : [{front_ru:L.ru, back_en:L.en, tag:"review"}]
+        };
+      }
+      saveAttempt(d.id, i, L.ru, text, fbData, audioUrl);
+      var cards = fbData.cards || [];
+      var saved = 0;
+      function saveNext(idx){
+        if (idx >= cards.length){ renderFb(fbData, text, L, saved); return; }
+        var c = cards[idx];
+        if (c && c.front_ru && c.back_en){
+          addCard(String(c.front_ru), String(c.back_en), c.tag ? String(c.tag) : null, "dialogue")
+            .then(function(rr){ if (!rr.error) saved++; saveNext(idx+1); });
+        } else saveNext(idx+1);
+      }
+      saveNext(0);
+    });
+  };
+}
+
+function renderFb(f, studentText, L, savedCount){
+  S.added += savedCount;
+  var ok = !!f.ok;
+  var head = ok
+    ? '<span class="roundel" style="background:var(--green)">✓</span><span>Отлично!</span>'
+    : '<span class="roundel" style="background:var(--orange)">→</span><span>Почти. Вот как точнее:</span>';
+  var html = '<div class="card" style="margin-top:14px"><div class="fbHead">' + head + "</div>" +
+    '<p style="font-size:15px; line-height:1.5; margin:10px 0 0 0">' + esc(f.comment_ru || "") + "</p>" +
+    '<div class="tPhrase"><div class="lbl">Точнее</div>' +
+    '<div class="en"><button class="spk onYellow" data-say="' + esc(f.corrected_en || L.en) + '">🔊</button><span>' + esc(f.corrected_en || L.en) + "</span></div>" +
+    '<div class="ruSmall">Повторите вслух 2–3 раза, глядя на фразу.</div></div>' +
+    (norm(studentText) !== norm(f.corrected_en || L.en) ? '<p class="youSaid">Вы сказали: ' + esc(studentText) + "</p>" : "") +
+    (savedCount ? '<p class="muted" style="margin-top:10px">В копилку: +' + savedCount + "</p>" : "") +
+    (f.ai === false ? '<p class="muted" style="margin-top:6px">Сверка с образцом (ИИ-проверка не подключена)</p>' : "") +
+    '<div class="btnRow" style="margin-top:6px"><button class="btn sec" id="bRetry">Ещё раз</button>' +
+    '<button class="btn" id="bNext">Дальше ›</button></div></div>';
+  qs("fb").innerHTML = html;
+  bindSpeaks(qs("fb"));
+  qs("bCheck").style.display = "none";
+  qs("bNext").onclick = function(){ S.step++; vDialog(); };
+  qs("bRetry").onclick = function(){
+    qs("fb").innerHTML = "";
+    var b = qs("bCheck"); b.style.display = ""; b.disabled = false; b.textContent = "Проверить";
+  };
+  qs("fb").scrollIntoView({behavior:"smooth", block:"end"});
+}
+
+/* ---------- Замирание ---------- */
+function vFreeze(){
+  var html =
+    '<div class="card" style="background:transparent; border:none; padding:0 4px">' +
+    '<p class="cardSub" style="margin:0">Опишите момент, когда вы «замерли»: что за ситуация и что хотели сказать. Можно по-русски, можно вперемешку.</p></div>' +
+    '<div class="chat" id="chat"></div>' +
+    '<div class="inRow">' + micHtml("micF") +
+    '<textarea id="fzIn" placeholder="Например: хотела объяснить врачу, что нога не болит, а ноет..."></textarea>' +
+    '<button class="btn mini" id="bSend" style="height:56px">›</button></div>' +
+    (S.fz.length ? '<button class="btn sec" id="bNewFz" style="margin-top:14px">Новое замирание</button>' : "");
+  qs("app").innerHTML = html;
+  bindMic("micF", "fzIn", "ru-RU");
+  renderChat();
+  qs("bSend").onclick = sendFreeze;
+  var nf = qs("bNewFz");
+  if (nf) nf.onclick = function(){ S.fz = []; vFreeze(); };
+}
+function renderChat(){
+  var el = qs("chat");
+  if (!el) return;
+  var html = "";
+  S.fz.forEach(function(m, idx){
+    html += '<div class="bub ' + (m.role === "user" ? "u" : "a") + '">' + esc(m.content) + "</div>";
+    if (m.phrase){
+      var saved = m.phrase.saved;
+      html += '<div class="tPhrase" style="align-self:stretch"><div class="lbl">Точнее</div>' +
+        '<div class="en"><button class="spk onYellow" data-say="' + esc(m.phrase.back_en) + '">🔊</button><span>' + esc(m.phrase.back_en) + "</span></div>" +
+        '<div class="ruSmall">' + esc(m.phrase.front_ru) + "</div>" +
+        '<button class="btn mini" style="margin-top:10px" data-savephrase="' + idx + '"' + (saved ? " disabled" : "") + ">" +
+        (saved ? "В копилке ✓" : "В копилку") + "</button></div>";
+    }
+  });
+  if (S.fzBusy) html += '<div class="bub a"><span class="spin dark"></span></div>';
+  el.innerHTML = html;
+  bindSpeaks(el);
+  el.querySelectorAll("[data-savephrase]").forEach(function(b){
+    b.onclick = function(){
+      var m = S.fz[parseInt(b.getAttribute("data-savephrase"), 10)];
+      if (!m || !m.phrase || m.phrase.saved) return;
+      b.disabled = true;
+      addCard(m.phrase.front_ru, m.phrase.back_en, "freeze", "freeze").then(function(r){
+        if (r.error){ b.disabled = false; toast("Не сохранилось, попробуйте ещё раз"); return; }
+        m.phrase.saved = true;
+        var lastUser = "";
+        for (var i = S.fz.length - 1; i >= 0; i--) if (S.fz[i].role === "user"){ lastUser = S.fz[i].content; break; }
+        sb.from("freezes").insert({
+          user_id:S.user.id, ru_text:lastUser, best_en:m.phrase.back_en,
+          chat:S.fz.map(function(x){ return {role:x.role, content:x.content}; })
+        }).then(function(){});
+        toast("Фраза в копилке — вернётся завтра");
+        renderChat();
+      });
+    };
+  });
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function sendFreeze(){
+  var ta = qs("fzIn");
+  var text = (ta.value || "").trim();
+  if (!text || S.fzBusy) return;
+  stopListen();
+  ta.value = "";
+  S.fz.push({role:"user", content:text});
+  S.fzBusy = true;
+  renderChat();
+  tutor("freeze", {messages:S.fz.map(function(x){ return {role:x.role, content:x.content}; })}).then(function(r){
+    S.fzBusy = false;
+    if (r && r.ai){
+      var msg = {role:"assistant", content:String(r.reply_ru || "")};
+      if (r.phrase && r.phrase.back_en){
+        msg.phrase = {front_ru:String(r.phrase.front_ru || text), back_en:String(r.phrase.back_en), saved:false};
+      }
+      S.fz.push(msg);
+    } else if (r && r.error === "network"){
+      S.fz.push({role:"assistant", content:"Нет связи. Проверьте интернет и отправьте ещё раз."});
+    } else {
+      S.fz.push({role:"assistant", content:"ИИ-разбор пока не подключён. Я сохранила вашу ситуацию — преподаватель разберёт её и пришлёт точную фразу."});
+      sb.from("freezes").insert({user_id:S.user.id, ru_text:text, best_en:null,
+        chat:S.fz.map(function(x){ return {role:x.role, content:x.content}; })}).then(function(){});
+    }
+    vFreeze();
+  });
+}
+
+/* ---------- Повторение ---------- */
+function vReview(){
+  S.rq = S.due.slice();
+  S.ri = 0;
+  reviewStep();
+}
+function reviewStep(){
+  if (!S.rq.length){
+    qs("app").innerHTML = '<div class="card center" style="padding:26px 16px">' +
+      '<span class="roundel big" style="background:var(--green); margin:0 auto">✓</span>' +
+      '<p class="cardTitle" style="font-size:20px; margin-top:12px">На сегодня всё повторено</p>' +
+      '<p class="cardSub">Фразы вернутся по расписанию: 1 — 3 — 7 — 16 — 35 дней.</p>' +
+      '<button class="btn" id="bH">На главную</button></div>';
+    qs("bH").onclick = function(){ nav("home"); };
+    return;
+  }
+  if (S.ri >= S.rq.length){
+    var n = S.rq.length;
+    qs("app").innerHTML = '<div class="card center" style="padding:26px 16px">' +
+      '<span class="roundel big" style="background:var(--green); margin:0 auto">✓</span>' +
+      '<p class="cardTitle" style="font-size:20px; margin-top:12px">Повторение закончено</p>' +
+      '<p class="cardSub">' + n + " " + plural(n,"фраза обновлена","фразы обновлены","фраз обновлено") + ". Увидимся завтра.</p>" +
+      '<button class="btn" id="bH">На главную</button></div>';
+    loadDue();
+    qs("bH").onclick = function(){ nav("home"); };
+    return;
+  }
+  var it = S.rq[S.ri];
+  var html =
+    '<p class="muted" style="margin:0 4px 10px 4px">' + (S.ri + 1) + " из " + S.rq.length + "</p>" +
+    '<div class="card"><label class="f" style="margin-top:0">Скажите по-английски:</label>' +
+    '<div class="ru" style="font-size:19px; font-weight:700; line-height:1.4; margin-top:6px">' + esc(it.front_ru) + "</div>" +
+    '<div class="ansRow">' + micHtml("micR") +
+    '<textarea id="rans" placeholder="Вспомните вслух или напечатайте..."></textarea></div>' +
+    '<div class="btnRow"><button class="btn sec" id="bShow">Показать ответ</button>' +
+    '<button class="btn" id="bRCheck">Проверить</button></div>' +
+    '<div id="rfb"></div></div>';
+  qs("app").innerHTML = html;
+  bindMic("micR", "rans", "en-US");
+
+  qs("bShow").onclick = function(){ revealReview(it, null, null); };
+  qs("bRCheck").onclick = function(){
+    var text = (qs("rans").value || "").trim();
+    if (!text){ revealReview(it, null, null); return; }
+    stopListen();
+    var b = qs("bRCheck"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    tutor("review_check", {front_ru:it.front_ru, back_en:it.back_en, student_en:text}).then(function(r){
+      if (r && r.ai){ revealReview(it, r.remembered === true, r.comment_ru || ""); }
+      else { var lc = localCheck(text, it.back_en); revealReview(it, lc.ok, null); }
+    });
+  };
+}
+function revealReview(it, verdict, comment){
+  var vLine = "";
+  if (verdict === true) vLine = '<div class="fbHead" style="margin-top:12px"><span class="roundel small" style="background:var(--green)">✓</span><span>Похоже, вспомнили!</span></div>';
+  if (verdict === false) vLine = '<div class="fbHead" style="margin-top:12px"><span class="roundel small" style="background:var(--orange)">→</span><span>Сверьте с точной фразой:</span></div>';
+  var html = vLine +
+    (comment ? '<p style="font-size:14px; margin:8px 0 0 0">' + esc(comment) + "</p>" : "") +
+    '<div class="tPhrase"><div class="lbl">Точнее</div>' +
+    '<div class="en"><button class="spk onYellow" data-say="' + esc(it.back_en) + '">🔊</button><span>' + esc(it.back_en) + "</span></div>" +
+    '<div class="ruSmall">Повторите вслух, потом честно оцените себя.</div></div>' +
+    '<div class="btnRow" style="margin-top:12px">' +
+    '<button class="btn bad" id="bAgain">Ещё раз</button>' +
+    '<button class="btn good" id="bGot">Вспомнил(а)</button></div>';
+  qs("rfb").innerHTML = html;
+  bindSpeaks(qs("rfb"));
+  var sBtn = qs("bShow"), cBtn = qs("bRCheck");
+  if (sBtn) sBtn.style.display = "none";
+  if (cBtn) cBtn.style.display = "none";
+  qs("bGot").onclick = function(){ gradeReview(it, true); };
+  qs("bAgain").onclick = function(){ gradeReview(it, false); };
+}
+function srsNext(step, good){
+  if (!good) return {step:0, days:1};
+  var s = step || 0;
+  var idx = Math.min(s, INTERVALS.length - 1);
+  return {step:Math.min(s + 1, INTERVALS.length), days:INTERVALS[idx]};
+}
+function gradeReview(it, good){
+  var nx = srsNext(it.step, good);
+  var step = nx.step, days = nx.days;
+  sb.from("items").update({step:step, next_due:localISO(days), reps:(it.reps || 0) + 1})
+    .eq("id", it.id).then(function(r){
+      if (r.error) toast("Не сохранилось: " + r.error.message);
+      S.ri++;
+      reviewStep();
+    });
+}
+
+/* ---------- Профиль ---------- */
+function vProfile(){
+  var p = S.profile || {};
+  var html =
+    '<div class="card">' +
+    '<label class="f">Имя</label><input id="pfName" value="' + esc(p.name || "") + '">' +
+    '<label class="f">Уровень</label><select id="pfLevel">' +
+    ["A2","B1","B2"].map(function(l){ return '<option' + (p.level === l ? " selected" : "") + ">" + l + "</option>"; }).join("") +
+    "</select>" +
+    '<button class="btn" id="bSaveP">Сохранить</button></div>' +
+    '<div class="card"><p class="cardTitle">Если микрофон не работает</p>' +
+    '<p class="cardSub">На iPhone включите: Настройки → Siri и Поиск → Siri, и Настройки → Основные → Клавиатура → Диктовка. Потом перезапустите Safari.</p></div>' +
+    '<div class="card"><p class="cardSub">Вы вошли как ' + esc((S.user && S.user.email) || "") + "</p>" +
+    '<p class="cardSub">Роль в системе: <b>' + esc(p.role || 'student') + '</b></p>' +
+    '<button class="btn sec" id="bOut">Выйти</button></div>' +
+    '<p class="muted center">Точнее · Speak New York · v1</p>';
+  qs("app").innerHTML = html;
+  qs("bSaveP").onclick = function(){
+    var name = (qs("pfName").value || "").trim();
+    var level = qs("pfLevel").value;
+    sb.from("profiles").update({name:name, level:level}).eq("id", S.user.id).then(function(r){
+      if (r.error){ toast("Не сохранилось: " + r.error.message); return; }
+      S.profile.name = name; S.profile.level = level;
+      toast("Сохранено");
+    });
+  };
+  qs("bOut").onclick = function(){ sb.auth.signOut(); };
+}
+
+/* ---------- Студенческие Упражнения и Словарь ---------- */
+async function vStudentVocabulary() {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: voc, error } = await sb.from("vocabulary").select("*").eq("student_id", S.user.id).order("created_at", { ascending: false });
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bBackH" style="text-decoration:none">‹ На главную</a></p>
+    <div class="card" style="background:transparent; border:none; padding:0 4px">
+      <p class="cardSub" style="margin:0">Словарь ваших фокус-слов, добавленных преподавателем. Кликните на карточку, чтобы открыть/скрыть перевод!</p>
+    </div>
+  `;
+  if (error || !voc || voc.length === 0) {
+    html += '<div class="card"><p class="cardSub">Ваш словарь пока пуст. Преподаватель скоро добавит сюда слова!</p></div>';
+  } else {
+    voc.forEach((v, idx) => {
+      html += `
+        <div class="card cardBtn vocCard" id="voc-${idx}" style="flex-direction:column; align-items:stretch; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="cardTitle" style="font-size:18px; color:var(--blue)">${esc(v.word)}</span>
+            <button class="spk mini" data-say="${esc(v.word)}" style="border:1px solid var(--line); width:32px; height:32px;">🔊</button>
+          </div>
+          <p id="trans-${idx}" style="margin:4px 0; display:none; color:var(--green); font-weight:700;">${esc(v.translation)}</p>
+          ${v.context ? `<p class="muted" style="font-size:13px; font-style:italic; margin:4px 0;">"${esc(v.context)}"</p>` : ''}
+        </div>
+      `;
+    });
+  }
+  qs("app").innerHTML = html;
+  bindSpeaks();
+  qs("bBackH").onclick = (e) => { e.preventDefault(); nav("home"); };
+  document.querySelectorAll(".vocCard").forEach(card => {
+    card.onclick = (e) => {
+      if (e.target.closest('.spk')) return;
+      const idx = card.id.split('-')[1];
+      const transEl = qs(`trans-${idx}`);
+      if (transEl) {
+        transEl.style.display = transEl.style.display === 'none' ? 'block' : 'none';
+      }
+    };
+  });
+}
+
+async function vStudentExercises() {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: assignments, error } = await sb.from("student_exercises")
+    .select("*, exercises(*)")
+    .eq("student_id", S.user.id)
+    .order("assigned_at", { ascending: false });
+
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bBackH" style="text-decoration:none">‹ На главную</a></p>
+    <h2 class="blk">Назначенные упражнения</h2>
+  `;
+
+  if (error || !assignments || assignments.length === 0) {
+    html += '<div class="card"><p class="cardSub">Пока у вас нет назначенных упражнений.</p></div>';
+  } else {
+    assignments.forEach(as => {
+      const ex = as.exercises;
+      if (!ex) return;
+      html += `
+        <button class="card cardBtn runExItem" data-ex-id="${ex.id}" data-as-id="${as.id}">
+          <span class="roundel" style="background:var(--orange)">У</span>
+          <span class="grow">
+            <span class="cardTitle">${esc(ex.title)}</span><br>
+            <span class="cardSub">${esc(ex.description || 'Практическое задание')}</span>
+          </span>
+          <span class="chev">›</span>
+        </button>
+      `;
+    });
+  }
+  qs("app").innerHTML = html;
+  qs("bBackH").onclick = (e) => { e.preventDefault(); nav("home"); };
+  document.querySelectorAll(".runExItem").forEach(b => {
+    b.onclick = () => {
+      runStudentExercise(b.getAttribute("data-ex-id"), b.getAttribute("data-as-id"));
+    };
+  });
+}
+
+async function runStudentExercise(exId, assignmentId) {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: ex } = await sb.from("exercises").select("*").eq("id", exId).single();
+  const lines = (ex.content_json && ex.content_json.lines) || [];
+  S.currentExercise = ex;
+  S.currentExerciseLines = lines;
+  S.exerciseStep = 0;
+  S.exerciseAdded = 0;
+  renderExerciseStep();
+}
+
+function renderExerciseStep() {
+  const ex = S.currentExercise;
+  const lines = S.currentExerciseLines;
+  const i = S.exerciseStep;
+
+  if (i >= lines.length) {
+    let html = `
+      <div class="card center" style="padding:26px 16px">
+        <span class="roundel big" style="background:var(--green); margin:0 auto">✓</span>
+        <p class="cardTitle" style="font-size:20px; margin-top:12px">Задание выполнено!</p>
+        <p class="cardSub">Отлично сработано! Ответы и голосовые записи успешно сохранены для проверки преподавателем.</p>
+      </div>
+      <button class="btn" id="bExBack">К упражнениям</button>
+    `;
+    qs("app").innerHTML = html;
+    qs("bExBack").onclick = () => { nav("student_exercises"); };
+    return;
+  }
+
+  const L = lines[i];
+  let dots = "";
+  for (let k = 0; k < lines.length; k++){
+    dots += `<span class="dot ${k < i ? 'done' : (k === i ? 'cur' : '')}"></span>`;
+  }
+
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bExitEx" style="text-decoration:none">‹ Назад</a></p>
+    <p class="ctx">Упражнение: ${esc(ex.title)}</p>
+    <div class="dots">${dots}</div>
+    <div class="task"><label class="f">Скажите по-английски:</label>
+    <div class="ru">${esc(L.ru)}</div>
+    <div class="ansRow">${micHtml("micEx")}
+    <textarea id="exAns" placeholder="Скажите вслух или напечатайте..."></textarea></div>
+    <button class="btn" id="bCheckEx">Проверить</button></div>
+    <div id="exFb"></div>
+  `;
+  qs("app").innerHTML = html;
+  bindMic("micEx", "exAns", "en-US");
+  qs("bExitEx").onclick = (e) => { e.preventDefault(); nav("student_exercises"); };
+
+  qs("bCheckEx").onclick = async () => {
+    const ansEl = qs("exAns");
+    const text = (ansEl.value || "").trim();
+    if (!text) { toast("Сначала скажите или напечатайте ответ"); return; }
+    stopListen();
+    const btn = qs("bCheckEx");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+
+    let audioUrl = null;
+    try {
+      audioUrl = await uploadAudio(S.user.id);
+    } catch(err) {
+      console.log("Audio upload error:", err);
+    }
+
+    tutor("dialogue_check", { partner_en: "", ru: L.ru, reference_en: L.en, student_en: text }).then(r => {
+      let fbData;
+      if (r && r.ai) {
+        fbData = r;
+      } else {
+        const lc = localCheck(text, L.en);
+        fbData = {
+          ai: false, ok: lc.ok, corrected_en: L.en,
+          comment_ru: lc.ok ? "Отлично! Сверьте мелочи ниже и повторите вслух." : "Сравните с образцом и повторите вслух.",
+          cards: lc.ok ? [] : [{ front_ru: L.ru, back_en: L.en, tag: "review" }]
+        };
+      }
+      
+      sb.from("attempts").insert({
+        user_id: S.user.id, ru_text: L.ru, student_en: text, feedback: fbData, audio_url: audioUrl
+      }).then(res => { if (res.error) console.log("Attempt save error:", res.error); });
+
+      let cards = fbData.cards || [];
+      let saved = 0;
+      function saveNext(idx) {
+        if (idx >= cards.length) { renderExerciseFb(fbData, text, L, saved); return; }
+        const c = cards[idx];
+        addCard(String(c.front_ru), String(c.back_en), "exercise", "exercise")
+          .then(rr => { if (!rr.error) saved++; saveNext(idx+1); });
+      }
+      saveNext(0);
+    });
+  };
+}
+
+function renderExerciseFb(f, studentText, L, savedCount) {
+  const ok = !!f.ok;
+  const head = ok
+    ? '<span class="roundel" style="background:var(--green)">✓</span><span>Отлично!</span>'
+    : '<span class="roundel" style="background:var(--orange)">→</span><span>Почти. Точнее:</span>';
+  
+  let html = `
+    <div class="card" style="margin-top:14px">
+      <div class="fbHead">${head}</div>
+      <p style="font-size:15px; line-height:1.5; margin:10px 0 0 0">${esc(f.comment_ru || "")}</p>
+      <div class="tPhrase">
+        <div class="lbl">Точнее</div>
+        <div class="en">
+          <button class="spk onYellow" data-say="${esc(f.corrected_en || L.en)}">🔊</button>
+          <span>${esc(f.corrected_en || L.en)}</span>
+        </div>
+      </div>
+      ${norm(studentText) !== norm(f.corrected_en || L.en) ? `<p class="youSaid">Вы сказали: ${esc(studentText)}</p>` : ''}
+      <div class="btnRow" style="margin-top:12px">
+        <button class="btn sec" id="bExRetry">Ещё раз</button>
+        <button class="btn" id="bExNext">Дальше ›</button>
+      </div>
+    </div>
+  `;
+  qs("exFb").innerHTML = html;
+  bindSpeaks(qs("exFb"));
+  qs("bCheckEx").style.display = "none";
+  qs("bExNext").onclick = () => { S.exerciseStep++; renderExerciseStep(); };
+  qs("bExRetry").onclick = () => {
+    qs("exFb").innerHTML = "";
+    const b = qs("bCheckEx"); b.style.display = ""; b.disabled = false; b.textContent = "Проверить";
+  };
+  qs("exFb").scrollIntoView({ behavior: "smooth", block: "end" });
+}
+
+/* ---------- ПАНЕЛЬ ПРЕПОДАВАТЕЛЯ ---------- */
+async function vTeacherStudents() {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: students, error } = await sb.from("profiles").select("*").order("name");
+  if (error) {
+    qs("app").innerHTML = `<div class="card"><p class="cardSub">Ошибка загрузки: ${error.message}</p></div>`;
+    return;
+  }
+  let html = '<h2 class="blk">Студенты вашей группы</h2>';
+  students.forEach(st => {
+    if (st.role === 'teacher') return;
+    html += `
+      <button class="card cardBtn stItem" data-id="${st.id}">
+        <span class="lvl" style="background:${LVL[st.level] || COLORS.grey}">${st.level || 'B1'}</span>
+        <span class="grow">
+          <span class="cardTitle">${esc(st.name || st.email || 'Студент')}</span><br>
+          <span class="cardSub">Email: ${esc(st.email || '')}</span>
+        </span>
+        <span class="chev">›</span>
+      </button>
+    `;
+  });
+  qs("app").innerHTML = html;
+  document.querySelectorAll(".stItem").forEach(b => {
+    b.onclick = () => { viewStudentDetails(b.getAttribute("data-id")); };
+  });
+}
+
+async function viewStudentDetails(studentId) {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: profile } = await sb.from("profiles").select("*").eq("id", studentId).single();
+  const { data: attempts } = await sb.from("attempts").select("*").eq("user_id", studentId).order("created_at", { ascending: false }).limit(30);
+  const { data: freezes } = await sb.from("freezes").select("*").eq("user_id", studentId).order("created_at", { ascending: false });
+
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bBackSt" style="text-decoration:none">‹ Назад к списку</a></p>
+    <div class="card">
+      <p class="cardTitle">${esc(profile.name || 'Студент')}</p>
+      <p class="cardSub">Уровень: ${profile.level || 'B1'} | Email: ${esc(profile.email || '')}</p>
+    </div>
+    <div class="card">
+      <p class="cardTitle" style="font-size:15px">Действия для преподавателя:</p>
+      <div style="display:flex; gap:10px; margin-top:8px;">
+        <button class="btn sec mini" id="btnAssignEx" style="margin:0">Назначить ДЗ</button>
+        <button class="btn sec mini" id="btnAddVoc" style="margin:0">Добавить слово</button>
+      </div>
+    </div>
+  `;
+
+  html += '<h2 class="blk">Последняя активность</h2>';
+  if (!attempts || attempts.length === 0) {
+    html += '<div class="card"><p class="cardSub">Пока нет попыток выполнения упражнений или диалогов.</p></div>';
+  } else {
+    attempts.forEach(att => {
+      const fb = att.feedback || {};
+      html += `
+        <div class="card">
+          <p class="cardSub" style="font-size:11px">${new Date(att.created_at).toLocaleString()}</p>
+          <p style="margin:4px 0"><b>Русский:</b> ${esc(att.ru_text)}</p>
+          <p style="margin:4px 0"><b>Ответ:</b> "${esc(att.student_en)}"</p>
+          <p style="margin:4px 0"><b>Результат:</b> ${fb.ok ? '✅ Правильно' : '❌ Ошибка / Неточность'}</p>
+          ${fb.comment_ru ? `<p class="muted" style="font-size:13px; font-style:italic; margin:4px 0;">"${esc(fb.comment_ru)}"</p>` : ''}
+          ${att.audio_url ? `
+            <div style="margin-top:10px">
+              <audio src="${att.audio_url}" controls style="width:100%; height:40px;"></audio>
+            </div>
+          ` : '<p class="muted" style="font-size:12px; margin-top:5px">Без аудиозаписи</p>'}
+        </div>
+      `;
+    });
+  }
+
+  html += '<h2 class="blk">Замирания студента</h2>';
+  if (!freezes || freezes.length === 0) {
+    html += '<div class="card"><p class="cardSub">У студента пока нет "замираний".</p></div>';
+  } else {
+    freezes.forEach(fz => {
+      html += `
+        <div class="card">
+          <p class="cardSub" style="font-size:11px">${new Date(fz.created_at).toLocaleString()}</p>
+          <p style="margin:4px 0"><b>Что хотел сказать:</b> ${esc(fz.ru_text)}</p>
+          <p style="margin:4px 0; color:var(--green)"><b>Идеально по-английски:</b> ${esc(fz.best_en || 'В процессе разбора')}</p>
+          <details style="margin-top:8px; font-size:13px; color:var(--dim)">
+            <summary>Полная история ИИ-разбора</summary>
+            <div style="padding-top:6px; display:flex; flex-direction:column; gap:6px;">
+              ${(fz.chat || []).map(m => `<div><b>${m.role === 'user' ? 'Студент' : 'Ассистент'}:</b> ${esc(m.content)}</div>`).join('')}
+            </div>
+          </details>
+        </div>
+      `;
+    });
+  }
+
+  qs("app").innerHTML = html;
+  qs("bBackSt").onclick = (e) => { e.preventDefault(); vTeacherStudents(); };
+  qs("btnAssignEx").onclick = () => { showAssignExerciseForm(profile); };
+  qs("btnAddVoc").onclick = () => { showAddVocForm(profile); };
+}
+
+async function showAssignExerciseForm(profile) {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: exercises } = await sb.from("exercises").select("*").order("created_at", { ascending: false });
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bBackStDet" style="text-decoration:none">‹ Назад</a></p>
+    <div class="card">
+      <p class="cardTitle">Назначить ДЗ для ${esc(profile.name)}</p>
+      <label class="f">Выберите упражнение из списка:</label>
+      <select id="selEx">
+        ${(exercises || []).map(ex => `<option value="${ex.id}">${esc(ex.title)}</option>`).join('')}
+      </select>
+      <button class="btn" id="bDoAssign">Назначить студенту</button>
+    </div>
+  `;
+  qs("app").innerHTML = html;
+  qs("bBackStDet").onclick = (e) => { e.preventDefault(); viewStudentDetails(profile.id); };
+  qs("bDoAssign").onclick = async () => {
+    const exId = qs("selEx").value;
+    if (!exId) return;
+    const b = qs("bDoAssign"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.from("student_exercises").insert({ student_id: profile.id, exercise_id: exId });
+    if (error) {
+      toast("Не удалось назначить: " + error.message);
+      b.disabled = false; b.textContent = "Назначить студенту";
+    } else {
+      toast("Задание успешно добавлено студенту!");
+      viewStudentDetails(profile.id);
+    }
+  };
+}
+
+function showAddVocForm(profile) {
+  let html = `
+    <p class="muted" style="margin:0 4px 6px 4px"><a href="#" id="bBackStDet" style="text-decoration:none">‹ Назад</a></p>
+    <div class="card">
+      <p class="cardTitle">Слово в личный словарь для ${esc(profile.name)}</p>
+      <label class="f">Фраза или слово по-английски</label>
+      <input id="vWord" placeholder="Например: Hit the nail on the head">
+      <label class="f">Перевод на русский</label>
+      <input id="vTrans" placeholder="Например: Попасть прямо в точку">
+      <label class="f">Пример употребления (контекст)</label>
+      <textarea id="vCtx" placeholder="Например: You hit the nail on the head with that suggestion!"></textarea>
+      <button class="btn" id="bDoAddVoc">Добавить в словарь</button>
+    </div>
+  `;
+  qs("app").innerHTML = html;
+  qs("bBackStDet").onclick = (e) => { e.preventDefault(); viewStudentDetails(profile.id); };
+  qs("bDoAddVoc").onclick = async () => {
+    const word = qs("vWord").value.trim();
+    const trans = qs("vTrans").value.trim();
+    const context = qs("vCtx").value.trim();
+    if (!word || !trans) { toast("Заполните английское слово и перевод"); return; }
+    const b = qs("bDoAddVoc"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const { error } = await sb.from("vocabulary").insert({
+      student_id: profile.id, word: word, translation: trans, context: context
+    });
+    if (error) {
+      toast("Не удалось добавить: " + error.message);
+      b.disabled = false; b.textContent = "Добавить в словарь";
+    } else {
+      toast("Слово успешно добавлено в копилку студента!");
+      viewStudentDetails(profile.id);
+    }
+  };
+}
+
+async function vTeacherExercises() {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: exercises, error } = await sb.from("exercises").select("*").order("created_at", { ascending: false });
+  let html = `
+    <div class="card">
+      <p class="cardTitle">Новое упражнение</p>
+      <label class="f">Название темы</label>
+      <input id="exTitle" placeholder="Например: В аэропорту (У стойки регистрации)">
+      <label class="f">Краткое описание задачи</label>
+      <input id="exDesc" placeholder="Например: Практика общения на вежливом английском">
+      <label class="f">Строки задания (Русский | Точный английский)</label>
+      <p class="muted" style="font-size:12px; margin-top:4px">Каждое новое предложение пишите с новой строки. Разделяйте знак вертикальной черты "|".</p>
+      <textarea id="exContent" style="min-height:120px" placeholder="Я хочу зарегистрироваться на рейс. | I would like to check in for my flight.&#10;Можно мне место у окна? | Could I have a window seat, please?"></textarea>
+      <button class="btn" id="bCreateEx">Создать упражнение</button>
+    </div>
+    <h2 class="blk">Все ваши упражнения</h2>
+  `;
+  if (!exercises || exercises.length === 0) {
+    html += '<div class="card"><p class="cardSub">Пока упражнения не созданы.</p></div>';
+  } else {
+    exercises.forEach(ex => {
+      html += `
+        <div class="card">
+          <p class="cardTitle">${esc(ex.title)}</p>
+          <p class="cardSub">${esc(ex.description || 'Общее упражнение')}</p>
+        </div>
+      `;
+    });
+  }
+  qs("app").innerHTML = html;
+  qs("bCreateEx").onclick = async () => {
+    const title = qs("exTitle").value.trim();
+    const desc = qs("exDesc").value.trim();
+    const contentRaw = qs("exContent").value.trim();
+    if (!title || !contentRaw) { toast("Заполните заголовок и строки заданий"); return; }
+    
+    const lines = contentRaw.split("\n").map(l => {
+      const parts = l.split("|");
+      return { ru: (parts[0] || "").trim(), en: (parts[1] || "").trim() };
+    }).filter(x => x.ru && x.en);
+
+    if (lines.length === 0) { toast("Проверьте формат строк. Обязателен символ '|' на каждой строке."); return; }
+
+    const b = qs("bCreateEx"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const { error: err } = await sb.from("exercises").insert({
+      title: title, description: desc, content_json: { lines: lines }
+    });
+
+    if (err) {
+      toast("Ошибка: " + err.message);
+      b.disabled = false; b.textContent = "Создать упражнение";
+    } else {
+      toast("Упражнение успешно добавлено в базу!");
+      vTeacherExercises();
+    }
+  };
+}
+
+async function vTeacherVocabulary() {
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  const { data: voc, error } = await sb.from("vocabulary").select("*, profiles(name)").order("created_at", { ascending: false });
+  let html = `
+    <div class="card">
+      <p class="cardTitle">Персональные словари</p>
+      <p class="cardSub">Добавляйте новые слова адресно! Перейдите на вкладку "Студенты", выберите ученика и нажмите кнопку "Добавить слово".</p>
+    </div>
+    <h2 class="blk">Слова, которые вы уже загрузили ученикам</h2>
+  `;
+  if (!voc || voc.length === 0) {
+    html += '<div class="card"><p class="cardSub">Словарей пока нет.</p></div>';
+  } else {
+    voc.forEach(v => {
+      html += `
+        <div class="card">
+          <p class="cardTitle" style="font-size:16px; margin:0"><b>${esc(v.word)}</b></p>
+          <p class="cardSub" style="color:var(--green)">Перевод: ${esc(v.translation)}</p>
+          ${v.context ? `<p class="muted" style="font-style:italic; font-size:13px; margin:4px 0 0 0">"${esc(v.context)}"</p>` : ''}
+          <p class="muted" style="font-size:11px; margin-top:8px">Ученик: ${esc(v.profiles ? v.profiles.name : 'Студент удален')}</p>
+        </div>
+      `;
+    });
+  }
+  qs("app").innerHTML = html;
+}
+
+/* ---------- Вход и регистрация ---------- */
+function vAuth(mode){
+  document.body.classList.add("noTabs");
+  qs("btnProfile").style.display = "none";
+  setSign("home");
+  qs("signTitle").textContent = "ТОЧНЕЕ";
+  var isReg = mode === "reg";
+  var html =
+    '<div class="card" style="margin-top:8px">' +
+    '<div class="authTabs"><button id="tLog" class="' + (isReg ? "" : "on") + '">Вход</button>' +
+    '<button id="tReg" class="' + (isReg ? "on" : "") + '">Регистрация</button></div>';
+  if (!isReg){
+    html +=
+      '<label class="f">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email">' +
+      '<label class="f">Пароль</label><input id="aPass" type="password" autocomplete="current-password">' +
+      '<button class="btn" id="bLogin">Войти</button>';
+  } else {
+    html +=
+      '<label class="f">Код приглашения</label><input id="rCode" autocapitalize="characters" placeholder="Выдаёт преподаватель">' +
+      '<label class="f">Имя</label><input id="rName" autocomplete="name">' +
+      '<label class="f">Email</label><input id="rEmail" type="email" autocomplete="email" inputmode="email">' +
+      '<label class="f">Пароль (от 6 символов)</label><input id="rPass" type="password" autocomplete="new-password">' +
+      '<label class="f">Уровень (если не уверены — B1)</label><select id="rLevel"><option>A2</option><option selected>B1</option><option>B2</option></select>' +
+      '<button class="btn" id="bReg">Зарегистрироваться</button>';
+  }
+  html += "</div>" +
+    '<p class="muted center" style="padding:0 14px">«Точнее» — приложение школы Speak New York: ловим фразы из вашей жизни и доводим их до естественного американского английского.</p>';
+  qs("app").innerHTML = html;
+  qs("tLog").onclick = function(){ vAuth("log"); };
+  qs("tReg").onclick = function(){ vAuth("reg"); };
+
+  if (!isReg){
+    qs("bLogin").onclick = function(){
+      var email = (qs("aEmail").value || "").trim();
+      var pass = qs("aPass").value || "";
+      if (!email || !pass){ toast("Заполните email и пароль"); return; }
+      var b = qs("bLogin"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+      sb.auth.signInWithPassword({email:email, password:pass}).then(function(r){
+        if (r.error){
+          b.disabled = false; b.textContent = "Войти";
+          toast(/Invalid login/i.test(r.error.message) ? "Неверный email или пароль" : "Ошибка входа: " + r.error.message);
+        }
+      });
+    };
+  } else {
+    qs("bReg").onclick = function(){
+      var code = (qs("rCode").value || "").trim();
+      var name = (qs("rName").value || "").trim();
+      var email = (qs("rEmail").value || "").trim();
+      var pass = qs("rPass").value || "";
+      if (!code || !email || pass.length < 6){ toast("Проверьте код, email и пароль (от 6 символов)"); return; }
+      var b = qs("bReg"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+      callFn({action:"signup", code:code, name:name, email:email, password:pass, level:qs("rLevel").value})
+        .then(function(r){
+          if (r && r.ok){
+            toast("Готово! Входим...");
+            return sb.auth.signInWithPassword({email:email, password:pass}).then(function(r2){
+              if (r2.error){ b.disabled = false; b.textContent = "Зарегистрироваться"; toast("Аккаунт создан — войдите во вкладке «Вход»"); }
+            });
+          }
+          b.disabled = false; b.textContent = "Зарегистрироваться";
+          var err = r && r.error;
+          if (err === "bad_code") toast("Такого кода нет. Проверьте у преподавателя.");
+          else if (err === "exists") toast("Этот email уже зарегистрирован — вкладка «Вход»");
+          else if (err === "network") toast("Нет связи с сервером. Проверьте интернет.");
+          else if (err === "no_secret_key") toast("Сервер не настроен: добавьте секрет SB_SECRET_KEY (инструкция, шаг 4).");
+          else toast("Не получилось: " + (err || "неизвестная ошибка"));
+        });
+    };
+  }
+}
+
+/* ---------- первый экран, если ключи не вставлены ---------- */
+function vSetup(){
+  document.body.classList.add("noTabs");
+  qs("app").innerHTML =
+    '<div class="card"><p class="cardTitle">Осталось подключить Supabase</p>' +
+    '<p class="cardSub">Откройте index.html в редакторе и вставьте в блок CONFIG две строки из Supabase → Settings → API.</p></div>';
+}
+
+/* ---------- вход в приложение ---------- */
+function afterLogin(){
+  document.body.classList.remove("noTabs");
+  qs("btnProfile").style.display = "";
+  qs("app").innerHTML = '<div class="card center"><span class="spin dark"></span></div>';
+  
+  loadProfile().then(function(){
+    renderTabs();
+    const role = (S.profile && S.profile.role) || 'student';
+    if (role === 'teacher') {
+      nav("teacher_students");
+    } else {
+      Promise.all([loadDialogues(), loadDue(), countItems()])
+        .then(function(){ nav("home"); })
+        .catch(function(e){
+          qs("app").innerHTML = '<div class="card"><p class="cardSub">Не удалось загрузить данные. Проверьте, что SQL-скрипт выполнен в Supabase, и обновите страницу.</p></div>';
+        });
+    }
+  }).catch(function(e){
+    qs("app").innerHTML = '<div class="card"><p class="cardSub">Ошибка загрузки профиля.</p></div>';
+  });
+}
+
+function boot(){
+  if (CONFIG.SUPABASE_URL.indexOf("PASTE_") === 0 || CONFIG.SUPABASE_ANON_KEY.indexOf("PASTE_") === 0){
+    vSetup(); return;
+  }
+  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange(function(event, session){
+    if (session && session.user){
+      if (!S.user || S.user.id !== session.user.id){
+        S.user = session.user;
+        afterLogin();
+      }
+    } else if (event === "SIGNED_OUT" || event === "INITIAL_SESSION"){
+      S.user = null; S.profile = null; S.fz = [];
+      vAuth("log");
+    }
+  });
+}
+boot();
+</script>
+</body>
+</html>
